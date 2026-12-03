@@ -1,0 +1,158 @@
+{
+  "id": "root",
+  "type": "column",
+  "children": [
+    {
+      "id": "scene",
+      "type": "block",
+      "content": {
+        "mod": "cat-cafe",
+        "props": {
+          "view": "scene"
+        }
+      },
+      "size": {
+        "px": 180
+      },
+      "min": 110,
+      "max": 360,
+      "radius": 14
+    },
+    {
+      "id": "work-body",
+      "type": "row",
+      "children": [
+        {
+          "id": "sidebar",
+          "type": "column",
+          "children": [
+            {
+              "id": "menu",
+              "type": "block",
+              "content": {
+                "mod": "cat-cafe",
+                "props": {
+                  "view": "menu"
+                }
+              }
+            },
+            {
+              "id": "sidebar-footer",
+              "type": "block",
+              "content": {
+                "mod": "workspace-chrome",
+                "props": {
+                  "footer": true
+                }
+              },
+              "size": {
+                "px": 69
+              }
+            }
+          ],
+          "size": {
+            "px": 310
+          },
+          "min": 240,
+          "max": 480,
+          "background": "chrome",
+          "radius": 14,
+          "border": {
+            "width": 2,
+            "color": "border"
+          }
+        },
+        {
+          "id": "work",
+          "type": "column",
+          "children": [
+            {
+              "id": "tabs",
+              "type": "block",
+              "content": {
+                "mod": "tabs"
+              },
+              "size": {
+                "px": 42
+              }
+            },
+            {
+              "id": "main",
+              "type": "block",
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "header": {
+                    "content": {
+                      "mod": "pane"
+                    },
+                    "reveal": "always",
+                    "height": 30,
+                    "position": "top"
+                  },
+                  "background": "background",
+                  "border": {
+                    "width": 2,
+                    "color": "border"
+                  },
+                  "focus": {
+                    "width": 3,
+                    "color": "accent"
+                  },
+                  "radius": 14,
+                  "gap": 8,
+                  "lone": true
+                }
+              }
+            }
+          ],
+          "resizable": false
+        },
+        {
+          "id": "panel",
+          "type": "column",
+          "children": [
+            {
+              "id": "panel-body",
+              "type": "stack",
+              "children": [
+                {
+                  "id": "files",
+                  "type": "block",
+                  "content": {
+                    "mod": "files"
+                  }
+                },
+                {
+                  "id": "changes",
+                  "type": "block",
+                  "content": {
+                    "mod": "changes"
+                  }
+                }
+              ],
+              "active": "files"
+            }
+          ],
+          "size": {
+            "px": 340
+          },
+          "min": 280,
+          "max": 900,
+          "hidden": true
+        }
+      ],
+      "gap": 10
+    }
+  ],
+  "background": "canvas",
+  "padding": 10,
+  "gap": 10,
+  "terminal_padding": [
+    14,
+    12
+  ],
+  "toast": "cat-cafe-toast",
+  "theme": "cat-cafe",
+  "preview": "layouts/cat-cafe.svg"
+}
