@@ -4,6 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, spaces, machines, run, theme, shared, setShared, setAgentOrder, openOverlay, props, hc, checking } from "herdr";
 import { assignPets, nameOf, spriteOf, callOf, CAST_KEY, PETS, RANK } from "./cast.js";
+import { helpersOf, helperStatus } from "./tree.js";
 import { parseContext } from "./agent-stats.js";
 import { paletteOf } from "./palette.js";
 import { textOf, detectLang } from "./i18n.js";
@@ -49,7 +50,11 @@ function portrait(index, status, background) {
 
 function casting() {
   const stored = shared(CAST_KEY) ?? {};
-  const cast = assignPets(stored, agents(), terminals());
+  const all = terminals();
+  // Sub-agents without a pane aren't in agents(), but they need a pet too.
+  const list = agents();
+  const helpers = list.flatMap((a) => helpersOf(all, a.address)).map((h) => h.terminal);
+  const cast = assignPets(stored, [...list, ...helpers], all);
   if (JSON.stringify(cast) !== JSON.stringify(stored)) setShared(CAST_KEY, cast);
   return cast;
 }
@@ -170,8 +175,20 @@ export default class CatCafe extends View {
     const t = theme();
     const c = paletteOf(t);
     const cast = casting();
-    const list = [...agents()].sort((a, b) => (RANK[b.status] ?? 0) - (RANK[a.status] ?? 0) || b.seq - a.seq);
-    setAgentOrder(list.map((a) => a.address));
+    const terms = terminals();
+    const listed = new Map(agents().map((a) => [a.address, a.status]));
+    // A sub-agent with a pane is in agents() too: it gets no card of its own.
+    const nested = new Set(agents().flatMap((a) => helpersOf(terms, a.address)).map((h) => h.terminal.address));
+    const helpers = new Map(agents().map((a) => [a.address, helpersOf(terms, a.address)]));
+    // A card sits in its most urgent member's section; a helper's done doesn't count.
+    const urgency = new Map(agents().map((a) => [a.address, Math.max(RANK[a.status] ?? RANK.idle,
+      ...helpers.get(a.address).map((h) => {
+        const status = helperStatus(h.terminal, listed);
+        return RANK[status === "done" ? "idle" : status] ?? 0;
+      }))]));
+    const list = agents().filter((a) => !nested.has(a.address))
+      .sort((a, b) => urgency.get(b.address) - urgency.get(a.address) || b.seq - a.seq);
+    setAgentOrder(list.flatMap((a) => [a.address, ...helpers.get(a.address).map((h) => h.terminal.address).filter((x) => listed.has(x))]));
 
     const everyone = agents();
     const all = spaces();
@@ -252,6 +269,46 @@ export default class CatCafe extends View {
             .child(div().flex_none().text_size(10).text_color(c.inkSoft).child(`☕ ${used}%`)))));
     };
 
+    // The tree lines left of a helper's row: one column per level, drawn to join up between rows.
+    const branches = (rows, i, color) => Array.from({ length: rows[i].depth }, (_, n) => {
+      const level = n + 1;
+      const own = level === rows[i].depth;
+      // Whether a later row still hangs from this column's line.
+      const next = rows.slice(i + 1).find((h) => h.depth <= level);
+      const more = next?.depth === level;
+      return div().w(16).h(40).flex_none().relative()
+        .when(own || more, (el) => el.child(div().absolute().top(0).left(6).w(2).h(more ? 40 : 23).bg(color)))
+        .when(own, (el) => el.child(div().absolute().top(21).left(6).w(10).h(2).bg(color)));
+    });
+
+    // A helper's row under the card of the agent that started it.
+    const helper = (rows, i) => {
+      const k = rows[i].terminal;
+      const status = helperStatus(k, listed);
+      const alarm = status === "blocked";
+      return h_flex().h(40).flex_none()
+        .children(branches(rows, i, c.signSoft))
+        .child(h_flex().id(`helper-${k.address}`)
+          .flex_1().min_w(0).mt(4).h(36).px(8).gap(6).rounded(10).items_center()
+          .bg(c.resting).cursor_pointer().hover((s) => s.bg(c.restingHover))
+          .tooltip(nameOf(cast[k.address]))
+          // Without a pane there is nothing to focus: peek at it instead.
+          .on_click(() => listed.has(k.address) ? run("pane.focus", { terminal: k.address }) : run("terminal.peek", { terminal: k.address }))
+          .child(image(spriteOf(cast[k.address], status, 0)).w(36).h(25).flex_none())
+          .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(c.ink)
+            .child(k.name || k.template || k.program?.name || k.address))
+          .child(div().flex_none().text_size(10.5).text_color(alarm ? c.alarm : c.ink).child(s_.status[status] ?? "")));
+    };
+
+    // An agent with helpers is framed together with them, so teams don't run into each other.
+    const team = (a) => {
+      const rows = helpers.get(a.address);
+      if (!rows.length) return card(a);
+      return v_flex().flex_none().p(5).rounded(18).bg(c.sign).border(2).border_color(c.signEdge)
+        .child(card(a))
+        .children(rows.map((_, i) => helper(rows, i)));
+    };
+
     const pane = (list) => div().flex_1().min_h(0).overflow_hidden().child(list);
 
     return v_flex().size_full().min_h(0).p(10).gap(8).bg(t.chrome)
@@ -262,7 +319,7 @@ export default class CatCafe extends View {
         .when(!list.length, (el) => el.child(div().text_size(12).text_color(t.muted)
           .child(s_.noStaff)))
         .children(SECTIONS.flatMap((status) => {
-          const members = list.filter((a) => (RANK[a.status] ? a.status : "idle") === status);
+          const members = list.filter((a) => urgency.get(a.address) === RANK[status]);
           if (!members.length) return [];
           const color = status === "idle" ? t.dim : t[status];
           return [
@@ -271,7 +328,7 @@ export default class CatCafe extends View {
               .child(div().text_size(12.5).font_bold().text_color(color).child(s_.sections[status]))
               .child(div().text_size(11).text_color(t.dim).child(String(members.length)))
               .child(div().flex_1().h(1).bg(t.border)),
-            ...members.map(card),
+            ...members.map(team),
           ];
         }))));
   }

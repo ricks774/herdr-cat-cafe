@@ -13,6 +13,7 @@ A herdr-app layout that turns your agents into the staff of a cafe: pixel-art ca
 - Counter scene: each agent is a staff member; click one to jump to its pane
 - 8 pets clock in at random, with no repeats until all are in; when the cafe is empty, one of them naps
 - Status animations: needs a nod, order up, typing away, napping
+- Sub-agents are framed together with the agent that started them, joined by tree lines; click one without a pane to peek at it
 - Seating: each computer is a floor of the cafe, each space a table
 - Staff cards show context usage (read from the agent's on-screen statusline; hidden when unavailable)
 - Pet-themed notifications

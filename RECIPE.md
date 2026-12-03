@@ -38,6 +38,7 @@ Eight pets, cats and dogs alternating: 橘子, 柴柴, 墨墨, 阿哈, 麻糬, �
 - The most urgent agents get counter seats first (blocked, done, working, idle). Idle pets sit apart.
 - A blocked pet gets a speech bubble (`喵！` for cats, `汪！` for dogs) saying it needs you, with a count of the others.
 - With no agents, one random pet naps and a label says the cafe is quiet.
+- Sub-agents (`parent` in `terminals()`) get no staff card of their own: they are rows under the agent that started them (`tree.js`), framed with its card and joined by tree lines. A card sits in the section of its most urgent member. Clicking a row focuses its pane, or peeks if it has none.
 - Clicking a pet, bubble or card focuses its pane. Hovering a pet shows its name and space.
 - Clicking a table selects the space; right-clicking opens Herdr's space menu.
 - Clicking a sign folds that floor (remembered). A folded floor shows a dot if a table is blocked or done.
