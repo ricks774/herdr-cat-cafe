@@ -8,8 +8,8 @@ const STRINGS = {
   zh: {
     names: ["橘子", "柴柴", "墨墨", "阿哈", "麻糬", "豆豆", "可可", "布丁"],
     calls: ["喵！", "汪！"],
-    status: { blocked: "等你點頭", done: "上菜完成", working: "敲鍵盤中", idle: "打瞌睡" },
-    sections: { blocked: "需要你", done: "已完成", working: "工作中", idle: "休息中" },
+    status: { blocked: "等你點頭", done: "上菜完成", seen: "待命", working: "敲鍵盤中", idle: "打瞌睡" },
+    sections: { blocked: "需要你", done: "已完成", working: "工作中", seen: "待命", idle: "休息中" },
     floors: ["一樓大廳", "二樓包廂", "三樓露臺", "閣樓雅座", "地下酒窖"],
     tableNote: { blocked: "舉手點餐！", done: "餐點上桌", working: "料理中" },
     quiet: "店裡很安靜，等第一位店員上班",
@@ -32,8 +32,8 @@ const STRINGS = {
   en: {
     names: ["Mikan", "Shiba", "Inky", "Husky", "Mochi", "Bean", "Cocoa", "Pudding"],
     calls: ["Meow! ", "Woof! "],
-    status: { blocked: "needs a nod", done: "order up", working: "typing away", idle: "napping" },
-    sections: { blocked: "Needs you", done: "Done", working: "Working", idle: "Resting" },
+    status: { blocked: "needs a nod", done: "order up", seen: "standing by", working: "typing away", idle: "napping" },
+    sections: { blocked: "Needs you", done: "Done", working: "Working", seen: "Standby", idle: "Resting" },
     floors: ["Main hall", "Booths", "Terrace", "Loft", "Cellar"],
     tableNote: { blocked: "Paw raised!", done: "Order served", working: "Cooking" },
     quiet: "All quiet. Waiting for the first shift",

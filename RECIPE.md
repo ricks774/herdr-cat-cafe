@@ -15,7 +15,7 @@ The window has a `canvas` background, 10px padding and 10px gaps. Panels have a 
 - **Counter scene** (top, 180px, resizable 110 to 360): a 4px `#7a4a3a` frame around a 960x86-unit pixel room, scaled to the block's height and centred. Striped plum wall (`#6d3f55`), night windows with city lights and twinkling stars, a crescent moon, a chalkboard, hanging lamps and a wooden counter. Pets (30x21 units) stand on the counter with a name tag below each and steaming mugs between them.
 - **Left column** (310px, resizable 240 to 480, `chrome` background, 2px `border`):
   - **座位區** (seating): one wooden sign per machine (40px), named 一樓大廳, 二樓包廂, 三樓露臺, 閣樓雅座, 地下酒窖 (repeating), with `本機` or the machine name, the table count, and a `＋ 開新桌` button. Below it, one 46px row per space: a coloured round icon, the name, a status note or git branch, and up to two pets (then `+N`).
-  - **今晚的店員** (tonight's staff): agent cards grouped as 需要你, 已完成, 工作中, 休息中. Each card has a 52px portrait, the pet name and status, the pane name or title, the space name, and a context bar `☕ N%` when known.
+  - **今晚的店員** (tonight's staff): agent cards grouped as 需要你, 已完成, 工作中, 待命, 休息中. Each card has a 52px portrait, the pet name and status, the pane name or title, the space name, and a context bar `☕ N%` when known.
   - The shipped sidebar footer (69px).
 - **Work area**: shipped tabs (42px), then panes as cards with a 30px header, 8px gap, 2px `border`, 3px `accent` focus ring. Terminal padding is 14x12.
 - **Right panel** (340px, hidden by default): shipped Files and Changes.
@@ -36,6 +36,7 @@ Eight pets, cats and dogs alternating: 橘子, 柴柴, 墨墨, 阿哈, 麻糬, �
 | idle | 打瞌睡 | curls up with a Z | 2200ms |
 
 - The most urgent agents get counter seats first (blocked, done, working, idle). Idle pets sit apart.
+- A done agent turns idle in Herdr as soon as you look at it, and one you are watching goes from working straight to idle. The cafe keeps showing it as done for 15 more minutes, in its own 待命 section just above 休息中 (`hold.js`, shared key `cat-cafe.hold`).
 - A blocked pet gets a speech bubble (`喵！` for cats, `汪！` for dogs) saying it needs you, with a count of the others.
 - With no agents, one random pet naps and a label says the cafe is quiet.
 - Sub-agents (`parent` in `terminals()`) get no staff card of their own: they are rows under the agent that started them (`tree.js`), framed with its card and joined by tree lines. A card sits in the section of its most urgent member. Clicking a row focuses its pane, or peeks if it has none.
@@ -57,7 +58,7 @@ Root `column`: `scene` block (mod `cat-cafe`, props `{ "view": "scene" }`), then
 Root also sets `"toast": "cat-cafe-toast"`, `"theme": "cat-cafe"`, `"preview": "layouts/cat-cafe.svg"`.
 
 **Mod `cat-cafe`**
-- `main.js`: both views. `cast.js`: pet assignment, names, status text. `palette.js`: the two colour sets. `agent-stats.js`: context parsing. `i18n.js`: both languages and detection. `art/`: SVG frames, with a `tokyo/` room variant.
+- `main.js`: both views. `cast.js`: pet assignment, names, status text. `palette.js`: the two colour sets. `agent-stats.js`: context parsing. `hold.js`: keeps a seen "done" for 15 minutes. `i18n.js`: both languages and detection. `art/`: SVG frames, with a `tokyo/` room variant.
 - Uses `agents`, `terminals`, `spaces`, `machines`, `theme`, `shared`, `setShared`, `setAgentOrder`, `openOverlay` (shipped `menu` mod), `localStorage`.
 - Commands: `pane.focus`, `space.select`, `space.new`.
 - **Runs a program:** every 15 seconds it runs `hc read <agent>` for each agent and reads the last 12 non-empty lines of the screen to find a context percentage. The text is only parsed in memory; the mod does not store or send it.

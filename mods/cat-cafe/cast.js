@@ -6,7 +6,10 @@ export const CAST_KEY = "cat-cafe.cast";
 // Even numbers are cats, odd ones dogs (see art/generate.mjs). Their names are in i18n.js.
 export const PETS = 8;
 export const callOf = (index) => textOf().calls[index % 2];
-export const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
+export const RANK = { blocked: 4, done: 3, working: 2, seen: 1.5, idle: 1 };
+
+/** Where an agent ranks: a "done" you've already looked at waits just ahead of the resting ones. */
+export const rankOf = (a) => RANK[a.seen ? "seen" : a.status];
 
 export const nameOf = (index) => textOf().names[index % PETS] + (index >= PETS ? ` ${Math.floor(index / PETS) + 1}` : "");
 export const spriteOf = (index, status, frame) => `mods/cat-cafe/art/pet${index % PETS}-${status in RANK ? status : "idle"}-${frame}.svg`;

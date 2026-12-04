@@ -3,9 +3,10 @@
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, spaces, machines, run, theme, shared, setShared, setAgentOrder, openOverlay, props, hc, checking } from "herdr";
-import { assignPets, nameOf, spriteOf, callOf, CAST_KEY, PETS, RANK } from "./cast.js";
+import { assignPets, nameOf, spriteOf, callOf, CAST_KEY, PETS, RANK, rankOf } from "./cast.js";
 import { helpersOf, helperStatus } from "./tree.js";
 import { parseContext } from "./agent-stats.js";
+import { holdDone, HOLD_KEY } from "./hold.js";
 import { paletteOf } from "./palette.js";
 import { textOf, detectLang } from "./i18n.js";
 
@@ -14,7 +15,7 @@ const ART_W = 960, ART_H = 86, COUNTER = 64, CAT_W = 30, CAT_H = 21;
 const MIN_SLOT = 46, MAX_SLOT = 70;
 
 // Staff sections, most urgent first.
-const SECTIONS = ["blocked", "done", "working", "idle"];
+const SECTIONS = ["blocked", "done", "working", "seen", "idle"];
 
 // Each computer is a floor of the cafe; each space is a table on it.
 const ICON_COUNT = 8;
@@ -48,6 +49,14 @@ function portrait(index, status, background) {
       .child(cat(index, status, CAT_W * PORTRAIT_SCALE, CAT_H * PORTRAIT_SCALE)));
 }
 
+/** agents(), with a just-seen "done" still shown as done (see hold.js). */
+function staff() {
+  const stored = shared(HOLD_KEY) ?? {};
+  const { agents: list, records } = holdDone(stored, agents(), Date.now());
+  if (JSON.stringify(records) !== JSON.stringify(stored)) setShared(HOLD_KEY, records);
+  return list;
+}
+
 function casting() {
   const stored = shared(CAST_KEY) ?? {};
   const all = terminals();
@@ -66,7 +75,10 @@ export default class CatCafe extends View {
     detectLang(cx);
     // Folded machine sections, kept across restarts.
     try { this.folded = new Set(JSON.parse(localStorage.getItem("folded") ?? "[]")); } catch { this.folded = new Set(); }
-    if (props()?.view === "scene" || checking()) return;
+    if (checking()) return;
+    // Nothing else redraws when a held "done" runs out.
+    cx.timer.every(STATS_PERIOD, (cx) => cx.notify());
+    if (props()?.view === "scene") return;
     cx.timer.every(STATS_PERIOD, (cx) => this.readStats(cx));
     this.readStats(cx);
   }
@@ -109,12 +121,12 @@ export default class CatCafe extends View {
     const art = (path) => image(path).absolute().top(0).left(left).w(ART_W * s).h(ART_H * s);
     const swap = (path, from, to) => art(path).loop("opacity", { from, to, period: 1800, easing: "linear" });
 
-    const list = agents();
+    const list = staff();
     const cast = casting();
     const fits = Math.max(1, Math.floor(visible / MIN_SLOT));
     // When the counter is full, the most urgent pets get the seats.
     const seated = [...list]
-      .sort((a, b) => (RANK[b.status] ?? 0) - (RANK[a.status] ?? 0) || cast[a.address] - cast[b.address])
+      .sort((a, b) => (rankOf(b) ?? 0) - (rankOf(a) ?? 0) || cast[a.address] - cast[b.address])
       .slice(0, fits);
     const count = Math.max(1, seated.length);
     // Resting pets sit apart from the rest, with an empty stretch between them.
@@ -176,22 +188,24 @@ export default class CatCafe extends View {
     const c = paletteOf(t);
     const cast = casting();
     const terms = terminals();
-    const listed = new Map(agents().map((a) => [a.address, a.status]));
+    const everyone = staff();
+    const listed = new Map(everyone.map((a) => [a.address, a.status]));
     // A sub-agent with a pane is in agents() too: it gets no card of its own.
-    const nested = new Set(agents().flatMap((a) => helpersOf(terms, a.address)).map((h) => h.terminal.address));
-    const helpers = new Map(agents().map((a) => [a.address, helpersOf(terms, a.address)]));
+    const nested = new Set(everyone.flatMap((a) => helpersOf(terms, a.address)).map((h) => h.terminal.address));
+    const helpers = new Map(everyone.map((a) => [a.address, helpersOf(terms, a.address)]));
     // A card sits in its most urgent member's section; a helper's done doesn't count.
-    const urgency = new Map(agents().map((a) => [a.address, Math.max(RANK[a.status] ?? RANK.idle,
+    const urgency = new Map(everyone.map((a) => [a.address, Math.max(rankOf(a) ?? RANK.idle,
       ...helpers.get(a.address).map((h) => {
         const status = helperStatus(h.terminal, listed);
         return RANK[status === "done" ? "idle" : status] ?? 0;
       }))]));
-    const list = agents().filter((a) => !nested.has(a.address))
+    const list = everyone.filter((a) => !nested.has(a.address))
       .sort((a, b) => urgency.get(b.address) - urgency.get(a.address) || b.seq - a.seq);
     setAgentOrder(list.flatMap((a) => [a.address, ...helpers.get(a.address).map((h) => h.terminal.address).filter((x) => listed.has(x))]));
 
-    const everyone = agents();
-    const all = spaces();
+    // A table with a held "done" says so too.
+    const all = spaces().map((p) => (p.status === "idle" && everyone.some((a) => a.space === p.id && a.status === "done")
+      ? { ...p, status: "done" } : p));
     const table = (p) => {
       const guests = everyone.filter((a) => a.space === p.id);
       const note = s_.tableNote[p.status];
@@ -260,7 +274,7 @@ export default class CatCafe extends View {
         .child(portrait(cast[a.address], a.status, c.portrait))
         .child(v_flex().flex_1().min_w(0).gap(2)
           .child(div().truncate().text_size(13.5).font_bold().text_color(a.status === "blocked" ? c.alarm : c.ink)
-            .child(s_.card(nameOf(cast[a.address]), a.status === "blocked" ? callOf(cast[a.address]) : "", s_.status[a.status] ?? "")))
+            .child(s_.card(nameOf(cast[a.address]), a.status === "blocked" ? callOf(cast[a.address]) : "", s_.status[a.seen ? "seen" : a.status] ?? "")))
           .child(div().truncate().text_size(11.5).text_color(c.ink).child(detail))
           .child(div().truncate().text_size(11).text_color(resting ? c.ink : c.inkSoft).child(a.space_name))
           .when(used != null, (el) => el.child(h_flex().gap(6).items_center()
@@ -321,7 +335,7 @@ export default class CatCafe extends View {
         .children(SECTIONS.flatMap((status) => {
           const members = list.filter((a) => urgency.get(a.address) === RANK[status]);
           if (!members.length) return [];
-          const color = status === "idle" ? t.dim : t[status];
+          const color = status === "idle" ? t.dim : status === "seen" ? t.done : t[status];
           return [
             h_flex().flex_none().pt(3).px(4).gap(6).items_center()
               .child(div().size(8).flex_none().rounded(4).bg(color))
