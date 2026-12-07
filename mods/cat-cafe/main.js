@@ -266,6 +266,7 @@ export default class CatCafe extends View {
       const detail = a.pane_name || a.title || a.program?.name || "";
       const resting = a.status === "idle";
       const paper = resting ? c.resting : c.paper;
+      const act = a.seen ? "seen" : a.status;
       return h_flex().id(`card-${a.address}`)
         .px(10).py(7).gap(8).rounded(14).flex_none().items_center()
         .bg(paper).border(3).border_color(a.focused ? t.accent : paper).shadow_sm()
@@ -273,10 +274,13 @@ export default class CatCafe extends View {
         .on_click(() => run("pane.focus", { pane: a.pane }))
         .child(portrait(cast[a.address], a.status, c.portrait))
         .child(v_flex().flex_1().min_w(0).gap(2)
-          .child(div().truncate().text_size(13.5).font_bold().text_color(a.status === "blocked" ? c.alarm : c.ink)
-            .child(s_.card(nameOf(cast[a.address]), a.status === "blocked" ? callOf(cast[a.address]) : "", s_.status[a.seen ? "seen" : a.status] ?? "")))
+          .child(div().truncate().text_size(13.5).font_bold().text_color(c.ink).child(a.space_name))
           .child(div().truncate().text_size(11.5).text_color(c.ink).child(detail))
-          .child(div().truncate().text_size(11).text_color(resting ? c.ink : c.inkSoft).child(a.space_name))
+          // The pet and what it's doing, the doing in its status color.
+          .child(h_flex().min_w(0).text_size(11)
+            .child(div().truncate().text_color(resting ? c.ink : c.inkSoft).child(`${nameOf(cast[a.address])}${s_.sep}`))
+            .child(div().flex_none().font_bold().text_color(c.act[act] ?? c.ink)
+              .child(`${a.status === "blocked" ? callOf(cast[a.address]) : ""}${s_.status[act] ?? ""}`)))
           .when(used != null, (el) => el.child(h_flex().gap(6).items_center()
             .child(div().flex_1().h(7).rounded(4).bg(c.track)
               .child(div().h_full().rounded(4).w(`${used}%`).bg(used >= 80 ? c.alarm : c.fill)))
