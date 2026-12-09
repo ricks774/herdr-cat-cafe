@@ -7,6 +7,8 @@ export const LANG_KEY = "cat-cafe.lang";
 const STRINGS = {
   zh: {
     names: ["橘子", "柴柴", "墨墨", "阿哈", "麻糬", "豆豆", "可可", "布丁"],
+    // Second and third rounds share the sprite, so they get a title ("見習橘子", "資深橘子"); later rounds are numbered.
+    titled: (name, round) => ({ 2: `見習${name}`, 3: `資深${name}` })[round] ?? `${name} ${round}`,
     calls: ["喵！", "汪！"],
     status: { blocked: "等你點頭", done: "上菜完成", seen: "待命", working: "敲鍵盤中", idle: "打瞌睡" },
     sections: { blocked: "需要你", done: "已完成", working: "工作中", seen: "待命", idle: "休息中" },
@@ -31,6 +33,7 @@ const STRINGS = {
   },
   en: {
     names: ["Mikan", "Shiba", "Inky", "Husky", "Mochi", "Bean", "Cocoa", "Pudding"],
+    titled: (name, round) => ({ 2: `Trainee ${name}`, 3: `Senior ${name}` })[round] ?? `${name} ${round}`,
     calls: ["Meow! ", "Woof! "],
     status: { blocked: "needs a nod", done: "order up", seen: "standing by", working: "typing away", idle: "napping" },
     sections: { blocked: "Needs you", done: "Done", working: "Working", seen: "Standby", idle: "Resting" },

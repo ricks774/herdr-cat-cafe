@@ -12,6 +12,7 @@ const LANG_KEY = "cat-cafe.lang";
 const STRINGS = {
   zh: {
     names: ["橘子", "柴柴", "墨墨", "阿哈", "麻糬", "豆豆", "可可", "布丁"],
+    titled: (name, round) => ({ 2: `見習${name}`, 3: `資深${name}` })[round] ?? `${name} ${round}`,
     done: (name) => `${name}：上菜完成！`,
     blocked: (name, index) => `${index % 2 ? "汪" : "喵"}！${name}要你確認`,
     login: (host) => `${host} 需要登入`,
@@ -20,6 +21,7 @@ const STRINGS = {
   },
   en: {
     names: ["Mikan", "Shiba", "Inky", "Husky", "Mochi", "Bean", "Cocoa", "Pudding"],
+    titled: (name, round) => ({ 2: `Trainee ${name}`, 3: `Senior ${name}` })[round] ?? `${name} ${round}`,
     done: (name) => `${name}: order up!`,
     blocked: (name, index) => `${index % 2 ? "Woof" : "Meow"}! ${name} needs you`,
     login: (host) => `${host} needs login`,
@@ -38,7 +40,9 @@ function catOf(p) {
   if (!event || index === undefined) return null;
   const done = event[2] === "finished";
   const s = textOf();
-  const name = s.names[index % s.names.length];
+  const pets = s.names.length, base = s.names[index % pets];
+  // Same names as cat-cafe/cast.js nameOf.
+  const name = index < pets ? base : s.titled(base, Math.floor(index / pets) + 1);
   return {
     title: done ? s.done(name) : s.blocked(name, index),
     body: p.body ? `${event[1]} · ${p.body}` : event[1],

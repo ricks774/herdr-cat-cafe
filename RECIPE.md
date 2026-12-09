@@ -26,7 +26,7 @@ Two colour sets: `cat-cafe` (background `#1b1424`, accent `#e8965a`, cream cards
 
 **Language.** Mods have no locale API, so on load `cat-cafe` runs one read-only system command: `reg query "HKCU\Control Panel\International" /v LocaleName` (Windows), `defaults read -g AppleLanguages` (macOS) or `sh -c` printing `LC_ALL`/`LC_MESSAGES`/`LANG` (Linux). A `zh` result shows Chinese; anything else, or a failure, shows English. To force one, add `"lang": "en"` or `"lang": "zh"` to the props of both `cat-cafe` blocks. The result is shared as `cat-cafe.lang` for the toast. The Chinese strings below have English equivalents in `i18n.js`.
 
-Eight pets, cats and dogs alternating: 橘子, 柴柴, 墨墨, 阿哈, 麻糬, 豆豆, 可可, 布丁. A new agent gets a random free pet. No pet repeats until all eight are in; then a second round starts (`橘子 2`).
+Eight pets, cats and dogs alternating: 橘子, 柴柴, 墨墨, 阿哈, 麻糬, 豆豆, 可可, 布丁. A new agent gets a random free pet. Only agents on shift hold one: a pane whose agent has left keeps its pet for when the agent returns, but gives it up if a newcomer finds no other free. No pet repeats until all eight are on shift; then the pets come round again with a title: `見習橘子` (Trainee Mikan) in the second round, `資深橘子` (Senior Mikan) in the third, and a number after that (`橘子 4`). A titled pet takes the plain name once the first 橘子 leaves.
 
 | Status | Text | Pet | Frame swap |
 |---|---|---|---|
